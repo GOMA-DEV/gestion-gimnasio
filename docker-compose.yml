@@ -1,0 +1,34 @@
+# Entorno local: la aplicación en http://localhost:8080 con MySQL 8.4 y datos de ejemplo.
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: gimnasio
+      DB_USER: gimnasio
+      DB_PASS: gimnasio
+      APP_DEMO: "1"
+    command: sh -c "php bin/demo-seed.php && frankenphp run --config /etc/caddy/Caddyfile"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: gimnasio
+      MYSQL_USER: gimnasio
+      MYSQL_PASSWORD: gimnasio
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  datos:

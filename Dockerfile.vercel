@@ -1,0 +1,30 @@
+# Imagen de la demo pública en Vercel: la aplicación más una MariaDB interna
+# con datos ficticios. La base vive dentro de la instancia y se vuelve a crear
+# cada vez que Vercel la enciende, así la demo siempre arranca limpia.
+FROM dunglas/frankenphp:1-php8.4-bookworm
+
+RUN install-php-extensions pdo_mysql opcache \
+ && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends mariadb-server \
+ && rm -rf /var/lib/apt/lists/* \
+ && mariadb-install-db --no-defaults --user=root --datadir=/opt/mariadb-base \
+      --auth-root-authentication-method=normal --skip-test-db \
+      --innodb-log-file-size=8M > /dev/null
+
+WORKDIR /app
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY app ./app
+COPY bin ./bin
+COPY database ./database
+COPY docker ./docker
+COPY public ./public
+COPY views ./views
+
+ENV PORT=80 \
+    APP_DEMO=1 \
+    DB_SOCKET=/tmp/mariadb.sock \
+    DB_NAME=gimnasio \
+    DB_USER=root
+
+CMD ["sh", "/app/docker/demo.sh"]
